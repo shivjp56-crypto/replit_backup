@@ -269,7 +269,7 @@ export default function Dashboard() {
                       fontSize={12}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(val) => `₹${val}`}
+                      tickFormatter={(val) => `₹${Number(val).toLocaleString("en-IN")}`}
                       dx={-10}
                     />
                     <Tooltip
