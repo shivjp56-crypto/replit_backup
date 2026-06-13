@@ -6,6 +6,7 @@ import {
   Container, 
   CircleDollarSign,
   Settings2,
+  Wallet,
 } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Enter Readings", href: "/readings", icon: Fuel },
+    { name: "Cash Collection", href: "/cash-collection", icon: Wallet },
     { name: "History", href: "/history", icon: History },
     { name: "Tank Stock", href: "/tanks", icon: Container },
     { name: "Fuel Prices", href: "/prices", icon: CircleDollarSign },

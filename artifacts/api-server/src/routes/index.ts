@@ -6,6 +6,7 @@ import tanksRouter from "./tanks";
 import dashboardRouter from "./dashboard";
 import nozzleConfigRouter from "./nozzle-config";
 import priceAlertsRouter from "./price-alerts";
+import cashCollectionsRouter from "./cash-collections";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(tanksRouter);
 router.use(dashboardRouter);
 router.use(nozzleConfigRouter);
 router.use(priceAlertsRouter);
+router.use(cashCollectionsRouter);
 
 export default router;

@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 
 import Dashboard from "@/pages/dashboard";
 import Readings from "@/pages/readings";
+import CashCollection from "@/pages/cash-collection";
 import History from "@/pages/history";
 import Tanks from "@/pages/tanks";
 import Prices from "@/pages/prices";
@@ -20,6 +21,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/readings" component={Readings} />
+        <Route path="/cash-collection" component={CashCollection} />
         <Route path="/history" component={History} />
         <Route path="/tanks" component={Tanks} />
         <Route path="/prices" component={Prices} />
