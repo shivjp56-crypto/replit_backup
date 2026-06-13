@@ -66,7 +66,7 @@ export default function Prices() {
       
       toast({
         title: "Price Updated",
-        description: `Successfully updated ${values.fuelType} price to $${values.pricePerLitre}.`,
+        description: `Successfully updated ${values.fuelType} price to ₹${values.pricePerLitre}.`,
       });
     } catch (error) {
       toast({
@@ -131,7 +131,7 @@ export default function Prices() {
                   name="pricePerLitre"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Price Per Litre ($)</FormLabel>
+                      <FormLabel>Price Per Litre (₹)</FormLabel>
                       <FormControl>
                         <Input type="number" step="0.001" {...field} data-testid="input-price-value" />
                       </FormControl>
@@ -180,7 +180,7 @@ export default function Prices() {
             ) : petrolPrice ? (
               <div>
                 <div className="text-6xl font-bold font-mono tracking-tight text-secondary">
-                  ${petrolPrice.pricePerLitre.toFixed(3)}
+                  ₹{petrolPrice.pricePerLitre.toFixed(3)}
                 </div>
                 <div className="mt-4 text-sm text-slate-500">
                   Effective since: {format(new Date(petrolPrice.effectiveFrom), "PPP")}
@@ -206,7 +206,7 @@ export default function Prices() {
             ) : dieselPrice ? (
               <div>
                 <div className="text-6xl font-bold font-mono tracking-tight text-slate-800">
-                  ${dieselPrice.pricePerLitre.toFixed(3)}
+                  ₹{dieselPrice.pricePerLitre.toFixed(3)}
                 </div>
                 <div className="mt-4 text-sm text-slate-500">
                   Effective since: {format(new Date(dieselPrice.effectiveFrom), "PPP")}

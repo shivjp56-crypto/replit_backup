@@ -66,7 +66,7 @@ export default function Dashboard() {
               <Skeleton className="h-8 w-[120px]" />
             ) : (
               <div className="text-2xl font-bold font-mono" data-testid="text-total-revenue">
-                ${dailySummary?.totalRevenue?.toFixed(2) || "0.00"}
+                ₹{dailySummary?.totalRevenue?.toFixed(2) || "0.00"}
               </div>
             )}
           </CardContent>
@@ -139,13 +139,13 @@ export default function Dashboard() {
                       fontSize={12}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(val) => `$${val}`}
+                      tickFormatter={(val) => `₹${val}`}
                       dx={-10}
                     />
                     <Tooltip 
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderRadius: "8px", border: "1px solid hsl(var(--border))" }}
                       labelFormatter={(val) => format(new Date(val), "PP")}
-                      formatter={(val: number) => [`$${val.toFixed(2)}`, "Revenue"]}
+                      formatter={(val: number) => [`₹${val.toFixed(2)}`, "Revenue"]}
                     />
                     <Area 
                       type="monotone" 
@@ -182,7 +182,7 @@ export default function Dashboard() {
                     </div>
                     <div className="text-right">
                       <div className="font-mono font-medium text-sm">{nozzle.consumption ? nozzle.consumption.toFixed(2) : "0.00"} L</div>
-                      <div className="font-mono text-xs text-primary">{nozzle.revenue ? `$${nozzle.revenue.toFixed(2)}` : "$0.00"}</div>
+                      <div className="font-mono text-xs text-primary">{nozzle.revenue ? `₹${nozzle.revenue.toFixed(2)}` : "₹0.00"}</div>
                     </div>
                   </div>
                 ))}

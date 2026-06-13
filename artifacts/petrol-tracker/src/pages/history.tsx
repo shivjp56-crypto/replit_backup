@@ -94,7 +94,7 @@ export default function History() {
                   <div className="text-sm font-medium text-slate-500 mb-1 flex items-center justify-center gap-2">
                     <Coins className="h-4 w-4 text-primary" /> Total Revenue
                   </div>
-                  <div className="text-2xl font-bold font-mono text-primary">${dailySummary.totalRevenue.toFixed(2)}</div>
+                  <div className="text-2xl font-bold font-mono text-primary">₹{dailySummary.totalRevenue.toFixed(2)}</div>
                 </div>
               </div>
 
@@ -106,9 +106,9 @@ export default function History() {
                       <tr>
                         <th className="px-4 py-3 font-semibold rounded-tl-md">Nozzle</th>
                         <th className="px-4 py-3 font-semibold">Fuel</th>
-                        <th className="px-4 py-3 font-semibold text-right">Morning (L)</th>
+                        <th className="px-4 py-3 font-semibold text-right">Opening (L)</th>
                         <th className="px-4 py-3 font-semibold text-center"></th>
-                        <th className="px-4 py-3 font-semibold text-right">Night (L)</th>
+                        <th className="px-4 py-3 font-semibold text-right">Closing (L)</th>
                         <th className="px-4 py-3 font-semibold text-right bg-slate-200/50">Consumed (L)</th>
                         <th className="px-4 py-3 font-semibold text-right rounded-tr-md">Revenue</th>
                       </tr>
@@ -138,7 +138,7 @@ export default function History() {
                             {nozzle.consumption !== null ? nozzle.consumption.toFixed(2) : <span className="text-slate-300">-</span>}
                           </td>
                           <td className="px-4 py-3 text-right font-mono font-medium text-primary">
-                            {nozzle.revenue !== null ? `$${nozzle.revenue.toFixed(2)}` : <span className="text-slate-300">-</span>}
+                            {nozzle.revenue !== null ? `₹${nozzle.revenue.toFixed(2)}` : <span className="text-slate-300">-</span>}
                           </td>
                         </tr>
                       ))}
