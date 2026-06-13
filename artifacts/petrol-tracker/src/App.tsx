@@ -10,6 +10,7 @@ import Readings from "@/pages/readings";
 import History from "@/pages/history";
 import Tanks from "@/pages/tanks";
 import Prices from "@/pages/prices";
+import Configuration from "@/pages/configuration";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/history" component={History} />
         <Route path="/tanks" component={Tanks} />
         <Route path="/prices" component={Prices} />
+        <Route path="/configuration" component={Configuration} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

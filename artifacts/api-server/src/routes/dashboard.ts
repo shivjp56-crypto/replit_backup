@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, lte, desc } from "drizzle-orm";
-import { db, readingsTable, fuelPricesTable } from "@workspace/db";
+import { db, readingsTable, fuelPricesTable, nozzleConfigTable } from "@workspace/db";
 import { GetDailySummaryQueryParams } from "@workspace/api-zod";
 import { subDays, format } from "date-fns";
 
@@ -21,20 +21,16 @@ async function getPriceForDate(fuelType: string, date: string): Promise<number |
   return price ? Number(price.pricePerLitre) : null;
 }
 
-// Define all 8 nozzles
-const NOZZLES = [
-  { pumpId: 1, nozzleId: 1, fuelType: "petrol" },
-  { pumpId: 1, nozzleId: 2, fuelType: "petrol" },
-  { pumpId: 1, nozzleId: 3, fuelType: "diesel" },
-  { pumpId: 1, nozzleId: 4, fuelType: "diesel" },
-  { pumpId: 2, nozzleId: 1, fuelType: "petrol" },
-  { pumpId: 2, nozzleId: 2, fuelType: "petrol" },
-  { pumpId: 2, nozzleId: 3, fuelType: "diesel" },
-  { pumpId: 2, nozzleId: 4, fuelType: "diesel" },
-];
+async function getActiveNozzles() {
+  return db
+    .select()
+    .from(nozzleConfigTable)
+    .where(eq(nozzleConfigTable.isActive, true))
+    .orderBy(nozzleConfigTable.pumpId, nozzleConfigTable.nozzleId);
+}
 
-function getNozzleLabel(pumpId: number, nozzleId: number, fuelType: string): string {
-  return `Pump ${pumpId} - Nozzle ${nozzleId} (${fuelType.charAt(0).toUpperCase() + fuelType.slice(1)})`;
+function nozzleLabel(pumpName: string, nozzleId: number, fuelType: string): string {
+  return `${pumpName} - Nozzle ${nozzleId} (${fuelType.charAt(0).toUpperCase() + fuelType.slice(1)})`;
 }
 
 router.get("/daily-summary", async (req, res): Promise<void> => {
@@ -47,27 +43,20 @@ router.get("/daily-summary", async (req, res): Promise<void> => {
   const { date } = parsed.data;
   const previousDate = format(subDays(new Date(date + "T00:00:00"), 1), "yyyy-MM-dd");
 
-  // Closing = tonight's night reading
-  const closingReadings = await db
-    .select()
-    .from(readingsTable)
-    .where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "night")));
-
-  // Opening = yesterday's night reading (carried over)
-  const openingReadings = await db
-    .select()
-    .from(readingsTable)
-    .where(and(eq(readingsTable.date, previousDate), eq(readingsTable.readingType, "night")));
-
-  const petrolPrice = await getPriceForDate("petrol", date);
-  const dieselPrice = await getPriceForDate("diesel", date);
+  const [nozzles, closingReadings, openingReadings, petrolPrice, dieselPrice] = await Promise.all([
+    getActiveNozzles(),
+    db.select().from(readingsTable).where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "night"))),
+    db.select().from(readingsTable).where(and(eq(readingsTable.date, previousDate), eq(readingsTable.readingType, "night"))),
+    getPriceForDate("petrol", date),
+    getPriceForDate("diesel", date),
+  ]);
 
   let totalPetrolLitres = 0;
   let totalDieselLitres = 0;
   let totalRevenue = 0;
 
-  const nozzleSummaries = NOZZLES.map((nozzle) => {
-    const nozzleLabel = getNozzleLabel(nozzle.pumpId, nozzle.nozzleId, nozzle.fuelType);
+  const nozzleSummaries = nozzles.map((nozzle) => {
+    const label = nozzleLabel(nozzle.pumpName, nozzle.nozzleId, nozzle.fuelType);
 
     const closingRow = closingReadings.find(
       r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
@@ -97,7 +86,7 @@ router.get("/daily-summary", async (req, res): Promise<void> => {
     return {
       nozzleId: nozzle.nozzleId,
       pumpId: nozzle.pumpId,
-      nozzleLabel,
+      nozzleLabel: label,
       fuelType: nozzle.fuelType,
       openingReading: opening,
       closingReading: closing,
@@ -107,13 +96,7 @@ router.get("/daily-summary", async (req, res): Promise<void> => {
     };
   });
 
-  res.json({
-    date,
-    nozzles: nozzleSummaries,
-    totalPetrolLitres,
-    totalDieselLitres,
-    totalRevenue,
-  });
+  res.json({ date, nozzles: nozzleSummaries, totalPetrolLitres, totalDieselLitres, totalRevenue });
 });
 
 router.get("/weekly-summary", async (_req, res): Promise<void> => {
@@ -123,28 +106,24 @@ router.get("/weekly-summary", async (_req, res): Promise<void> => {
     days.push(format(subDays(today, i), "yyyy-MM-dd"));
   }
 
+  const nozzles = await getActiveNozzles();
+
   const results = await Promise.all(
     days.map(async (date) => {
       const previousDate = format(subDays(new Date(date + "T00:00:00"), 1), "yyyy-MM-dd");
 
-      const closingReadings = await db
-        .select()
-        .from(readingsTable)
-        .where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "night")));
-
-      const openingReadings = await db
-        .select()
-        .from(readingsTable)
-        .where(and(eq(readingsTable.date, previousDate), eq(readingsTable.readingType, "night")));
-
-      const petrolPrice = await getPriceForDate("petrol", date);
-      const dieselPrice = await getPriceForDate("diesel", date);
+      const [closingReadings, openingReadings, petrolPrice, dieselPrice] = await Promise.all([
+        db.select().from(readingsTable).where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "night"))),
+        db.select().from(readingsTable).where(and(eq(readingsTable.date, previousDate), eq(readingsTable.readingType, "night"))),
+        getPriceForDate("petrol", date),
+        getPriceForDate("diesel", date),
+      ]);
 
       let petrolLitres = 0;
       let dieselLitres = 0;
       let totalRevenue = 0;
 
-      for (const nozzle of NOZZLES) {
+      for (const nozzle of nozzles) {
         const closing = closingReadings.find(
           r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
         );

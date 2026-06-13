@@ -26,8 +26,12 @@ import type {
   FuelPriceInput,
   GetDailySummaryParams,
   HealthStatus,
+  ListNozzleConfigParams,
   ListReadingsParams,
   ListTanksParams,
+  NozzleConfig,
+  NozzleConfigInput,
+  NozzleConfigUpdate,
   Reading,
   ReadingInput,
   ReadingUpdate,
@@ -220,7 +224,7 @@ export const getCreateReadingUrl = () => {
 }
 
 /**
- * Record a morning or night nozzle meter reading
+ * Record a night (closing) nozzle meter reading
  * @summary Create a reading
  */
 export const createReading = async (readingInput: ReadingInput, options?: RequestInit): Promise<Reading> => {
@@ -1038,5 +1042,303 @@ export const useUpdateTankStock = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateTankStockMutationOptions(options));
+    }
+
+export const getListNozzleConfigUrl = (params?: ListNozzleConfigParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/nozzle-config?${stringifiedParams}` : `/api/nozzle-config`
+}
+
+/**
+ * Returns all configured pump/nozzle entries, optionally filtered by active status
+ * @summary List all nozzle configurations
+ */
+export const listNozzleConfig = async (params?: ListNozzleConfigParams, options?: RequestInit): Promise<NozzleConfig[]> => {
+
+  return customFetch<NozzleConfig[]>(getListNozzleConfigUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNozzleConfigQueryKey = (params?: ListNozzleConfigParams,) => {
+    return [
+    `/api/nozzle-config`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListNozzleConfigQueryOptions = <TData = Awaited<ReturnType<typeof listNozzleConfig>>, TError = ErrorType<unknown>>(params?: ListNozzleConfigParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listNozzleConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNozzleConfigQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNozzleConfig>>> = ({ signal }) => listNozzleConfig(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNozzleConfig>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListNozzleConfigQueryResult = NonNullable<Awaited<ReturnType<typeof listNozzleConfig>>>
+export type ListNozzleConfigQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all nozzle configurations
+ */
+
+export function useListNozzleConfig<TData = Awaited<ReturnType<typeof listNozzleConfig>>, TError = ErrorType<unknown>>(
+ params?: ListNozzleConfigParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listNozzleConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListNozzleConfigQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateNozzleConfigUrl = () => {
+
+
+
+
+  return `/api/nozzle-config`
+}
+
+/**
+ * @summary Add a new pump/nozzle
+ */
+export const createNozzleConfig = async (nozzleConfigInput: NozzleConfigInput, options?: RequestInit): Promise<NozzleConfig> => {
+
+  return customFetch<NozzleConfig>(getCreateNozzleConfigUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      nozzleConfigInput,)
+  }
+);}
+
+
+
+
+export const getCreateNozzleConfigMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNozzleConfig>>, TError,{data: BodyType<NozzleConfigInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createNozzleConfig>>, TError,{data: BodyType<NozzleConfigInput>}, TContext> => {
+
+const mutationKey = ['createNozzleConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createNozzleConfig>>, {data: BodyType<NozzleConfigInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createNozzleConfig(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateNozzleConfigMutationResult = NonNullable<Awaited<ReturnType<typeof createNozzleConfig>>>
+    export type CreateNozzleConfigMutationBody = BodyType<NozzleConfigInput>
+    export type CreateNozzleConfigMutationError = ErrorType<void>
+
+    /**
+ * @summary Add a new pump/nozzle
+ */
+export const useCreateNozzleConfig = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNozzleConfig>>, TError,{data: BodyType<NozzleConfigInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createNozzleConfig>>,
+        TError,
+        {data: BodyType<NozzleConfigInput>},
+        TContext
+      > => {
+      return useMutation(getCreateNozzleConfigMutationOptions(options));
+    }
+
+export const getUpdateNozzleConfigUrl = (id: number,) => {
+
+
+
+
+  return `/api/nozzle-config/${id}`
+}
+
+/**
+ * @summary Update a nozzle configuration
+ */
+export const updateNozzleConfig = async (id: number,
+    nozzleConfigUpdate: NozzleConfigUpdate, options?: RequestInit): Promise<NozzleConfig> => {
+
+  return customFetch<NozzleConfig>(getUpdateNozzleConfigUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      nozzleConfigUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateNozzleConfigMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNozzleConfig>>, TError,{id: number;data: BodyType<NozzleConfigUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateNozzleConfig>>, TError,{id: number;data: BodyType<NozzleConfigUpdate>}, TContext> => {
+
+const mutationKey = ['updateNozzleConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateNozzleConfig>>, {id: number;data: BodyType<NozzleConfigUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateNozzleConfig(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateNozzleConfigMutationResult = NonNullable<Awaited<ReturnType<typeof updateNozzleConfig>>>
+    export type UpdateNozzleConfigMutationBody = BodyType<NozzleConfigUpdate>
+    export type UpdateNozzleConfigMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a nozzle configuration
+ */
+export const useUpdateNozzleConfig = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNozzleConfig>>, TError,{id: number;data: BodyType<NozzleConfigUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateNozzleConfig>>,
+        TError,
+        {id: number;data: BodyType<NozzleConfigUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateNozzleConfigMutationOptions(options));
+    }
+
+export const getDeleteNozzleConfigUrl = (id: number,) => {
+
+
+
+
+  return `/api/nozzle-config/${id}`
+}
+
+/**
+ * @summary Delete a nozzle configuration
+ */
+export const deleteNozzleConfig = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteNozzleConfigUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteNozzleConfigMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNozzleConfig>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNozzleConfig>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteNozzleConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNozzleConfig>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteNozzleConfig(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteNozzleConfigMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNozzleConfig>>>
+
+    export type DeleteNozzleConfigMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a nozzle configuration
+ */
+export const useDeleteNozzleConfig = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNozzleConfig>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteNozzleConfig>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteNozzleConfigMutationOptions(options));
     }
 

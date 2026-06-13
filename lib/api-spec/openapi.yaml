@@ -18,6 +18,8 @@ tags:
     description: Tank stock levels
   - name: dashboard
     description: Dashboard aggregates
+  - name: config
+    description: Pump and nozzle configuration
 
 paths:
   /healthz:
@@ -65,7 +67,7 @@ paths:
       operationId: createReading
       tags: [readings]
       summary: Create a reading
-      description: Record a morning or night nozzle meter reading
+      description: Record a night (closing) nozzle meter reading
       requestBody:
         required: true
         content:
@@ -277,6 +279,89 @@ paths:
         "404":
           description: Not found
 
+  /nozzle-config:
+    get:
+      operationId: listNozzleConfig
+      tags: [config]
+      summary: List all nozzle configurations
+      description: Returns all configured pump/nozzle entries, optionally filtered by active status
+      parameters:
+        - name: activeOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Nozzle configurations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NozzleConfig"
+    post:
+      operationId: createNozzleConfig
+      tags: [config]
+      summary: Add a new pump/nozzle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NozzleConfigInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NozzleConfig"
+        "400":
+          description: Invalid input
+
+  /nozzle-config/{id}:
+    patch:
+      operationId: updateNozzleConfig
+      tags: [config]
+      summary: Update a nozzle configuration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NozzleConfigUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NozzleConfig"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteNozzleConfig
+      tags: [config]
+      summary: Delete a nozzle configuration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -302,13 +387,13 @@ components:
           description: morning = opening reading, night = closing reading
         nozzleId:
           type: integer
-          description: Nozzle number (1-4 per pump)
+          description: Nozzle number within a pump
         nozzleLabel:
           type: string
           description: Human-readable label e.g. "Pump 1 - Nozzle 2 (Petrol)"
         pumpId:
           type: integer
-          description: Pump number (1-2)
+          description: Pump number
         fuelType:
           type: string
           enum: [petrol, diesel]
@@ -332,11 +417,9 @@ components:
         nozzleId:
           type: integer
           minimum: 1
-          maximum: 4
         pumpId:
           type: integer
           minimum: 1
-          maximum: 2
         fuelType:
           type: string
           enum: [petrol, diesel]
@@ -483,3 +566,55 @@ components:
           type: number
         notes:
           type: string
+
+    NozzleConfig:
+      type: object
+      required: [id, pumpId, pumpName, nozzleId, fuelType, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        pumpId:
+          type: integer
+          description: Pump number (user-defined)
+        pumpName:
+          type: string
+          description: Human-readable pump name e.g. "Pump 1" or "Island A"
+        nozzleId:
+          type: integer
+          description: Nozzle number within the pump
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    NozzleConfigInput:
+      type: object
+      required: [pumpId, pumpName, nozzleId, fuelType]
+      properties:
+        pumpId:
+          type: integer
+          minimum: 1
+        pumpName:
+          type: string
+        nozzleId:
+          type: integer
+          minimum: 1
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        isActive:
+          type: boolean
+
+    NozzleConfigUpdate:
+      type: object
+      properties:
+        pumpName:
+          type: string
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        isActive:
+          type: boolean

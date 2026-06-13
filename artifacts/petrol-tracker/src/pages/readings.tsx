@@ -8,11 +8,11 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import {
   useListReadings,
+  useListNozzleConfig,
   useCreateReading,
   useUpdateReading,
   getListReadingsQueryKey,
   getGetDailySummaryQueryKey,
-  ReadingFuelType,
 } from "@workspace/api-client-react";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -24,23 +24,12 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
-const NOZZLES_CONFIG = [
-  { pumpId: 1, nozzleId: 1, label: "Pump 1 - Nozzle 1 (Petrol)", fuelType: ReadingFuelType.petrol },
-  { pumpId: 1, nozzleId: 2, label: "Pump 1 - Nozzle 2 (Petrol)", fuelType: ReadingFuelType.petrol },
-  { pumpId: 1, nozzleId: 3, label: "Pump 1 - Nozzle 3 (Diesel)", fuelType: ReadingFuelType.diesel },
-  { pumpId: 1, nozzleId: 4, label: "Pump 1 - Nozzle 4 (Diesel)", fuelType: ReadingFuelType.diesel },
-  { pumpId: 2, nozzleId: 1, label: "Pump 2 - Nozzle 1 (Petrol)", fuelType: ReadingFuelType.petrol },
-  { pumpId: 2, nozzleId: 2, label: "Pump 2 - Nozzle 2 (Petrol)", fuelType: ReadingFuelType.petrol },
-  { pumpId: 2, nozzleId: 3, label: "Pump 2 - Nozzle 3 (Diesel)", fuelType: ReadingFuelType.diesel },
-  { pumpId: 2, nozzleId: 4, label: "Pump 2 - Nozzle 4 (Diesel)", fuelType: ReadingFuelType.diesel },
-];
-
 const readingSchema = z.object({
   id: z.number().optional(),
   pumpId: z.number(),
   nozzleId: z.number(),
   label: z.string(),
-  fuelType: z.enum([ReadingFuelType.petrol, ReadingFuelType.diesel]),
+  fuelType: z.enum(["petrol", "diesel"]),
   meterValue: z.coerce.number().min(0, "Must be 0 or greater"),
   notes: z.string().optional(),
 });
@@ -50,6 +39,7 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+type NozzleRow = { pumpId: number; nozzleId: number; label: string; fuelType: "petrol" | "diesel" };
 
 export default function Readings() {
   const [date, setDate] = useState<Date>(new Date());
@@ -58,13 +48,16 @@ export default function Readings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Active nozzle configuration from DB
+  const { data: nozzleConfig, isLoading: isLoadingConfig } = useListNozzleConfig({ activeOnly: true });
+
   // Tonight's closing readings
   const { data: closingReadings, isLoading: isLoadingClosing } = useListReadings(
     { date: dateStr },
     { query: { enabled: !!dateStr, queryKey: getListReadingsQueryKey({ date: dateStr }) } }
   );
 
-  // Yesterday's closing readings = tonight's opening reference
+  // Yesterday's closing readings = opening reference
   const { data: openingReadings, isLoading: isLoadingOpening } = useListReadings(
     { date: prevDateStr },
     { query: { enabled: !!prevDateStr, queryKey: getListReadingsQueryKey({ date: prevDateStr }) } }
@@ -73,45 +66,42 @@ export default function Readings() {
   const createMutation = useCreateReading();
   const updateMutation = useUpdateReading();
 
+  const nozzleRows: NozzleRow[] = (nozzleConfig ?? []).map(n => ({
+    pumpId: n.pumpId,
+    nozzleId: n.nozzleId,
+    label: `${n.pumpName} - Nozzle ${n.nozzleId} (${n.fuelType.charAt(0).toUpperCase() + n.fuelType.slice(1)})`,
+    fuelType: n.fuelType as "petrol" | "diesel",
+  }));
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      readings: NOZZLES_CONFIG.map(n => ({
-        ...n,
-        meterValue: 0,
-        notes: "",
-      })),
-    },
+    defaultValues: { readings: [] },
   });
 
   const { fields } = useFieldArray({ control: form.control, name: "readings" });
-
-  // Watch meter values for live consumption preview
   const watchedReadings = form.watch("readings");
 
-  // Load existing closing readings into form
+  // Re-initialise form whenever config or date's existing readings change
   useEffect(() => {
-    if (!closingReadings) return;
-    const nightReadings = closingReadings.filter(r => r.readingType === "night");
-    const newFormValues = NOZZLES_CONFIG.map(config => {
+    if (!nozzleConfig) return;
+    const nightReadings = (closingReadings ?? []).filter(r => r.readingType === "night");
+    const rows = nozzleRows.map(config => {
       const existing = nightReadings.find(
         r => r.pumpId === config.pumpId && r.nozzleId === config.nozzleId
       );
-      if (existing) {
-        return {
-          id: existing.id,
-          pumpId: config.pumpId,
-          nozzleId: config.nozzleId,
-          label: config.label,
-          fuelType: config.fuelType,
-          meterValue: existing.meterValue,
-          notes: existing.notes || "",
-        };
-      }
-      return { ...config, meterValue: 0, notes: "" };
+      return {
+        id: existing?.id,
+        pumpId: config.pumpId,
+        nozzleId: config.nozzleId,
+        label: config.label,
+        fuelType: config.fuelType,
+        meterValue: existing ? Number(existing.meterValue) : 0,
+        notes: existing?.notes ?? "",
+      };
     });
-    form.reset({ readings: newFormValues });
-  }, [closingReadings, form]);
+    form.reset({ readings: rows });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nozzleConfig, closingReadings]);
 
   const getOpeningValue = (pumpId: number, nozzleId: number): number | null => {
     if (!openingReadings) return null;
@@ -135,54 +125,48 @@ export default function Readings() {
             id: reading.id,
             data: { meterValue: reading.meterValue, notes: reading.notes },
           });
-        } else {
-          return createMutation.mutateAsync({
-            data: {
-              date: dateStr,
-              readingType: "night",
-              pumpId: reading.pumpId,
-              nozzleId: reading.nozzleId,
-              fuelType: reading.fuelType as "petrol" | "diesel",
-              meterValue: reading.meterValue,
-              notes: reading.notes,
-            },
-          });
         }
+        return createMutation.mutateAsync({
+          data: {
+            date: dateStr,
+            readingType: "night",
+            pumpId: reading.pumpId,
+            nozzleId: reading.nozzleId,
+            fuelType: reading.fuelType,
+            meterValue: reading.meterValue,
+            notes: reading.notes,
+          },
+        });
       });
 
       await Promise.all(promises);
-
       queryClient.invalidateQueries({ queryKey: getListReadingsQueryKey({ date: dateStr }) });
       queryClient.invalidateQueries({ queryKey: getGetDailySummaryQueryKey({ date: dateStr }) });
-
-      toast({
-        title: "Readings Saved",
-        description: `Closing readings saved for ${format(date, "PP")}.`,
-      });
+      toast({ title: "Readings Saved", description: `Closing readings saved for ${format(date, "PP")}.` });
     } catch {
-      toast({
-        title: "Error Saving Readings",
-        description: "There was a problem saving your readings. Please try again.",
-        variant: "destructive",
-      });
+      toast({ title: "Error Saving Readings", description: "There was a problem saving your readings.", variant: "destructive" });
     }
   };
 
-  const isLoading = isLoadingClosing || isLoadingOpening;
+  const isLoading = isLoadingConfig || isLoadingClosing || isLoadingOpening;
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
+  // Group nozzle fields by pumpId
+  const pumpIds = Array.from(new Set(nozzleRows.map(n => n.pumpId))).sort((a, b) => a - b);
+
   const renderPump = (pumpId: number) => {
+    const pumpLabel = nozzleRows.find(n => n.pumpId === pumpId)?.label.split(" - ")[0] ?? `Pump ${pumpId}`;
     const pumpFields = fields.filter(f => f.pumpId === pumpId);
+
     return (
-      <div className="space-y-3">
+      <div key={pumpId} className="space-y-3">
         <div className="flex items-center gap-2 pb-2 border-b">
           <div className="h-6 w-6 rounded bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
             {pumpId}
           </div>
-          <h3 className="font-semibold text-base">Pump {pumpId}</h3>
+          <h3 className="font-semibold text-base">{pumpLabel}</h3>
         </div>
 
-        {/* Header row */}
         <div className="grid grid-cols-3 gap-2 px-1">
           <span className="text-xs font-medium text-muted-foreground">Nozzle</span>
           <span className="text-xs font-medium text-muted-foreground">Opening (prev. night)</span>
@@ -203,38 +187,39 @@ export default function Readings() {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{field.label.split(" - ")[1]}</span>
-                  <span
-                    className={cn(
-                      "text-xs px-2 py-0.5 rounded-full font-medium",
-                      field.fuelType === "petrol"
-                        ? "bg-orange-100 text-orange-800"
-                        : "bg-slate-200 text-slate-700"
-                    )}
-                  >
+                  <span className="text-sm font-medium">
+                    {field.label.split(" - ")[1]}
+                  </span>
+                  <span className={cn(
+                    "text-xs px-2 py-0.5 rounded-full font-medium",
+                    field.fuelType === "petrol"
+                      ? "bg-orange-100 text-orange-800"
+                      : "bg-slate-200 text-slate-700"
+                  )}>
                     {field.fuelType.toUpperCase()}
                   </span>
                 </div>
                 {consumption !== null && (
                   <span className="text-xs text-muted-foreground font-mono">
-                    Consumed: <span className="text-foreground font-semibold">{consumption.toFixed(2)} L</span>
+                    Consumed:{" "}
+                    <span className="text-foreground font-semibold">{consumption.toFixed(2)} L</span>
                   </span>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                {/* Opening (read-only — from yesterday's closing) */}
                 <div className="space-y-1">
                   <label className="text-xs text-muted-foreground">Opening (L)</label>
                   <div
                     className="h-9 px-3 rounded-md border bg-muted/50 flex items-center font-mono text-sm text-muted-foreground"
                     data-testid={`text-opening-${field.pumpId}-${field.nozzleId}`}
                   >
-                    {openingVal !== null ? openingVal.toFixed(2) : <span className="italic text-xs">No prev. reading</span>}
+                    {openingVal !== null
+                      ? openingVal.toFixed(2)
+                      : <span className="italic text-xs">No prev. reading</span>}
                   </div>
                 </div>
 
-                {/* Closing (editable) */}
                 <FormField
                   control={form.control}
                   name={`readings.${actualIndex}.meterValue`}
@@ -312,12 +297,20 @@ export default function Readings() {
             <div className="py-12 flex justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
+          ) : pumpIds.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground">
+              No nozzles configured. Go to{" "}
+              <a href="/configuration" className="underline text-primary">Configuration</a>{" "}
+              to set up your pumps and nozzles.
+            </div>
           ) : (
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  {renderPump(1)}
-                  {renderPump(2)}
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                <div className={cn(
+                  "grid gap-8",
+                  pumpIds.length > 1 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 max-w-md"
+                )}>
+                  {pumpIds.map(renderPump)}
                 </div>
 
                 <div className="pt-4 border-t flex justify-end">

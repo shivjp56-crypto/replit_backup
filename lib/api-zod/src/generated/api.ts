@@ -30,9 +30,9 @@ export const ListReadingsResponseItem = zod.object({
   "id": zod.number(),
   "date": zod.string().describe('Date of reading (YYYY-MM-DD)'),
   "readingType": zod.enum(['morning', 'night']).describe('morning = opening reading, night = closing reading'),
-  "nozzleId": zod.number().describe('Nozzle number (1-4 per pump)'),
+  "nozzleId": zod.number().describe('Nozzle number within a pump'),
   "nozzleLabel": zod.string().describe('Human-readable label e.g. \"Pump 1 - Nozzle 2 (Petrol)\"'),
-  "pumpId": zod.number().describe('Pump number (1-2)'),
+  "pumpId": zod.number().describe('Pump number'),
   "fuelType": zod.enum(['petrol', 'diesel']),
   "meterValue": zod.number().describe('Meter reading in litres'),
   "notes": zod.string().nullish(),
@@ -42,12 +42,10 @@ export const ListReadingsResponse = zod.array(ListReadingsResponseItem)
 
 
 /**
- * Record a morning or night nozzle meter reading
+ * Record a night (closing) nozzle meter reading
  * @summary Create a reading
  */
-export const createReadingBodyNozzleIdMax = 4;
 
-export const createReadingBodyPumpIdMax = 2;
 
 export const createReadingBodyMeterValueMin = 0;
 
@@ -56,8 +54,8 @@ export const createReadingBodyMeterValueMin = 0;
 export const CreateReadingBody = zod.object({
   "date": zod.string(),
   "readingType": zod.enum(['morning', 'night']),
-  "nozzleId": zod.number().min(1).max(createReadingBodyNozzleIdMax),
-  "pumpId": zod.number().min(1).max(createReadingBodyPumpIdMax),
+  "nozzleId": zod.number().min(1),
+  "pumpId": zod.number().min(1),
   "fuelType": zod.enum(['petrol', 'diesel']),
   "meterValue": zod.number().min(createReadingBodyMeterValueMin),
   "notes": zod.string().optional()
@@ -75,9 +73,9 @@ export const GetReadingResponse = zod.object({
   "id": zod.number(),
   "date": zod.string().describe('Date of reading (YYYY-MM-DD)'),
   "readingType": zod.enum(['morning', 'night']).describe('morning = opening reading, night = closing reading'),
-  "nozzleId": zod.number().describe('Nozzle number (1-4 per pump)'),
+  "nozzleId": zod.number().describe('Nozzle number within a pump'),
   "nozzleLabel": zod.string().describe('Human-readable label e.g. \"Pump 1 - Nozzle 2 (Petrol)\"'),
-  "pumpId": zod.number().describe('Pump number (1-2)'),
+  "pumpId": zod.number().describe('Pump number'),
   "fuelType": zod.enum(['petrol', 'diesel']),
   "meterValue": zod.number().describe('Meter reading in litres'),
   "notes": zod.string().nullish(),
@@ -105,9 +103,9 @@ export const UpdateReadingResponse = zod.object({
   "id": zod.number(),
   "date": zod.string().describe('Date of reading (YYYY-MM-DD)'),
   "readingType": zod.enum(['morning', 'night']).describe('morning = opening reading, night = closing reading'),
-  "nozzleId": zod.number().describe('Nozzle number (1-4 per pump)'),
+  "nozzleId": zod.number().describe('Nozzle number within a pump'),
   "nozzleLabel": zod.string().describe('Human-readable label e.g. \"Pump 1 - Nozzle 2 (Petrol)\"'),
-  "pumpId": zod.number().describe('Pump number (1-2)'),
+  "pumpId": zod.number().describe('Pump number'),
   "fuelType": zod.enum(['petrol', 'diesel']),
   "meterValue": zod.number().describe('Meter reading in litres'),
   "notes": zod.string().nullish(),
@@ -256,6 +254,74 @@ export const UpdateTankStockResponse = zod.object({
   "deliveryLitres": zod.number().nullish(),
   "notes": zod.string().nullish(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * Returns all configured pump/nozzle entries, optionally filtered by active status
+ * @summary List all nozzle configurations
+ */
+export const ListNozzleConfigQueryParams = zod.object({
+  "activeOnly": zod.coerce.boolean().optional()
+})
+
+export const ListNozzleConfigResponseItem = zod.object({
+  "id": zod.number(),
+  "pumpId": zod.number().describe('Pump number (user-defined)'),
+  "pumpName": zod.string().describe('Human-readable pump name e.g. \"Pump 1\" or \"Island A\"'),
+  "nozzleId": zod.number().describe('Nozzle number within the pump'),
+  "fuelType": zod.enum(['petrol', 'diesel']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListNozzleConfigResponse = zod.array(ListNozzleConfigResponseItem)
+
+
+/**
+ * @summary Add a new pump/nozzle
+ */
+
+
+
+
+export const CreateNozzleConfigBody = zod.object({
+  "pumpId": zod.number().min(1),
+  "pumpName": zod.string(),
+  "nozzleId": zod.number().min(1),
+  "fuelType": zod.enum(['petrol', 'diesel']),
+  "isActive": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update a nozzle configuration
+ */
+export const UpdateNozzleConfigParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateNozzleConfigBody = zod.object({
+  "pumpName": zod.string().optional(),
+  "fuelType": zod.enum(['petrol', 'diesel']).optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const UpdateNozzleConfigResponse = zod.object({
+  "id": zod.number(),
+  "pumpId": zod.number().describe('Pump number (user-defined)'),
+  "pumpName": zod.string().describe('Human-readable pump name e.g. \"Pump 1\" or \"Island A\"'),
+  "nozzleId": zod.number().describe('Nozzle number within the pump'),
+  "fuelType": zod.enum(['petrol', 'diesel']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a nozzle configuration
+ */
+export const DeleteNozzleConfigParams = zod.object({
+  "id": zod.coerce.number()
 })
 
 

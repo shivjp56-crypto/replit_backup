@@ -34,11 +34,11 @@ export interface Reading {
   date: string;
   /** morning = opening reading, night = closing reading */
   readingType: ReadingReadingType;
-  /** Nozzle number (1-4 per pump) */
+  /** Nozzle number within a pump */
   nozzleId: number;
   /** Human-readable label e.g. "Pump 1 - Nozzle 2 (Petrol)" */
   nozzleLabel: string;
-  /** Pump number (1-2) */
+  /** Pump number */
   pumpId: number;
   fuelType: ReadingFuelType;
   /** Meter reading in litres */
@@ -67,15 +67,9 @@ export const ReadingInputFuelType = {
 export interface ReadingInput {
   date: string;
   readingType: ReadingInputReadingType;
-  /**
-     * @minimum 1
-     * @maximum 4
-     */
+  /** @minimum 1 */
   nozzleId: number;
-  /**
-     * @minimum 1
-     * @maximum 2
-     */
+  /** @minimum 1 */
   pumpId: number;
   fuelType: ReadingInputFuelType;
   /** @minimum 0 */
@@ -203,6 +197,59 @@ export interface TankStockUpdate {
   notes?: string;
 }
 
+export type NozzleConfigFuelType = typeof NozzleConfigFuelType[keyof typeof NozzleConfigFuelType];
+
+
+export const NozzleConfigFuelType = {
+  petrol: 'petrol',
+  diesel: 'diesel',
+} as const;
+
+export interface NozzleConfig {
+  id: number;
+  /** Pump number (user-defined) */
+  pumpId: number;
+  /** Human-readable pump name e.g. "Pump 1" or "Island A" */
+  pumpName: string;
+  /** Nozzle number within the pump */
+  nozzleId: number;
+  fuelType: NozzleConfigFuelType;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type NozzleConfigInputFuelType = typeof NozzleConfigInputFuelType[keyof typeof NozzleConfigInputFuelType];
+
+
+export const NozzleConfigInputFuelType = {
+  petrol: 'petrol',
+  diesel: 'diesel',
+} as const;
+
+export interface NozzleConfigInput {
+  /** @minimum 1 */
+  pumpId: number;
+  pumpName: string;
+  /** @minimum 1 */
+  nozzleId: number;
+  fuelType: NozzleConfigInputFuelType;
+  isActive?: boolean;
+}
+
+export type NozzleConfigUpdateFuelType = typeof NozzleConfigUpdateFuelType[keyof typeof NozzleConfigUpdateFuelType];
+
+
+export const NozzleConfigUpdateFuelType = {
+  petrol: 'petrol',
+  diesel: 'diesel',
+} as const;
+
+export interface NozzleConfigUpdate {
+  pumpName?: string;
+  fuelType?: NozzleConfigUpdateFuelType;
+  isActive?: boolean;
+}
+
 export type ListReadingsParams = {
 /**
  * Filter by date (YYYY-MM-DD)
@@ -220,5 +267,9 @@ date: string;
 
 export type ListTanksParams = {
 date?: string;
+};
+
+export type ListNozzleConfigParams = {
+activeOnly?: boolean;
 };
 

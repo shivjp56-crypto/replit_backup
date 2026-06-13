@@ -4,7 +4,8 @@ import {
   Fuel, 
   History, 
   Container, 
-  CircleDollarSign 
+  CircleDollarSign,
+  Settings2,
 } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { name: "History", href: "/history", icon: History },
     { name: "Tank Stock", href: "/tanks", icon: Container },
     { name: "Fuel Prices", href: "/prices", icon: CircleDollarSign },
+    { name: "Configuration", href: "/configuration", icon: Settings2 },
   ];
 
   return (

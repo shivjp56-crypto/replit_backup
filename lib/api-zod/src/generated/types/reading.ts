@@ -14,11 +14,11 @@ export interface Reading {
   date: string;
   /** morning = opening reading, night = closing reading */
   readingType: ReadingReadingType;
-  /** Nozzle number (1-4 per pump) */
+  /** Nozzle number within a pump */
   nozzleId: number;
   /** Human-readable label e.g. "Pump 1 - Nozzle 2 (Petrol)" */
   nozzleLabel: string;
-  /** Pump number (1-2) */
+  /** Pump number */
   pumpId: number;
   fuelType: ReadingFuelType;
   /** Meter reading in litres */

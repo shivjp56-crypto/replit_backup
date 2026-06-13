@@ -11,15 +11,9 @@ import type { ReadingInputReadingType } from './readingInputReadingType';
 export interface ReadingInput {
   date: string;
   readingType: ReadingInputReadingType;
-  /**
-     * @minimum 1
-     * @maximum 4
-     */
+  /** @minimum 1 */
   nozzleId: number;
-  /**
-     * @minimum 1
-     * @maximum 2
-     */
+  /** @minimum 1 */
   pumpId: number;
   fuelType: ReadingInputFuelType;
   /** @minimum 0 */
