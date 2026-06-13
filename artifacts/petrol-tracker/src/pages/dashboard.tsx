@@ -50,7 +50,7 @@ function PriceAlertBanner({ alerts, onAccept, onDismiss }: {
     <div className="space-y-2">
       {alerts.map(alert => {
         const isIncrease = alert.newPrice > alert.oldPrice;
-        const diff = Math.abs(alert.newPrice - alert.oldPrice).toFixed(2);
+        const diff = Math.abs(alert.newPrice - alert.oldPrice).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const fuelLabel = alert.fuelType.charAt(0).toUpperCase() + alert.fuelType.slice(1);
 
         return (
@@ -69,9 +69,9 @@ function PriceAlertBanner({ alerts, onAccept, onDismiss }: {
                 : <TrendingDown className="h-4 w-4 shrink-0 text-green-600" />}
               <div className="text-sm">
                 <span className="font-semibold">{fuelLabel} price update — Karnataka market:</span>{" "}
-                <span className="font-mono">₹{alert.oldPrice.toFixed(2)}</span>
+                <span className="font-mono">₹{alert.oldPrice.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 {" "}&rarr;{" "}
-                <span className="font-mono font-bold">₹{alert.newPrice.toFixed(2)}</span>
+                <span className="font-mono font-bold">₹{alert.newPrice.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 {" "}
                 <span className={cn("text-xs font-medium", isIncrease ? "text-red-600" : "text-green-700")}>
                   ({isIncrease ? "+" : "-"}₹{diff}/L)
@@ -205,7 +205,7 @@ export default function Dashboard() {
 
         <Card className="border-t-4 border-t-secondary shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Petrol Sold</CardTitle>
+            <CardTitle className="text-sm font-medium text-slate-500">Petrol Consumption</CardTitle>
             <Fuel className="h-4 w-4 text-secondary" />
           </CardHeader>
           <CardContent>
@@ -221,7 +221,7 @@ export default function Dashboard() {
 
         <Card className="border-t-4 border-t-slate-700 shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Diesel Sold</CardTitle>
+            <CardTitle className="text-sm font-medium text-slate-500">Diesel Consumption</CardTitle>
             <Droplet className="h-4 w-4 text-slate-700" />
           </CardHeader>
           <CardContent>
@@ -275,7 +275,7 @@ export default function Dashboard() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderRadius: "8px", border: "1px solid hsl(var(--border))" }}
                       labelFormatter={(val) => format(new Date(val), "PP")}
-                      formatter={(val: number) => [`₹${val.toFixed(2)}`, "Revenue"]}
+                      formatter={(val: number) => [`₹${val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, "Revenue"]}
                     />
                     <Area
                       type="monotone"
@@ -311,8 +311,8 @@ export default function Dashboard() {
                       <div className="text-xs text-slate-500">{nozzle.fuelType.toUpperCase()}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-mono font-medium text-sm">{nozzle.consumption ? nozzle.consumption.toFixed(2) : "0.00"} L</div>
-                      <div className="font-mono text-xs text-primary">{nozzle.revenue ? `₹${nozzle.revenue.toFixed(2)}` : "₹0.00"}</div>
+                      <div className="font-mono font-medium text-sm">{nozzle.consumption ? nozzle.consumption.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"} L</div>
+                      <div className="font-mono text-xs text-primary">{nozzle.revenue ? `₹${nozzle.revenue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "₹0.00"}</div>
                     </div>
                   </div>
                 ))}

@@ -202,7 +202,7 @@ export default function Readings() {
                 {consumption !== null && (
                   <span className="text-xs text-muted-foreground font-mono">
                     Consumed:{" "}
-                    <span className="text-foreground font-semibold">{consumption.toFixed(2)} L</span>
+                    <span className="text-foreground font-semibold">{consumption.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</span>
                   </span>
                 )}
               </div>

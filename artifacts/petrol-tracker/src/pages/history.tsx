@@ -82,19 +82,19 @@ export default function History() {
                   <div className="text-sm font-medium text-slate-500 mb-1 flex items-center justify-center gap-2">
                     <Fuel className="h-4 w-4 text-secondary" /> Petrol Sold
                   </div>
-                  <div className="text-2xl font-bold font-mono text-slate-900">{dailySummary.totalPetrolLitres.toFixed(2)} L</div>
+                  <div className="text-2xl font-bold font-mono text-slate-900">{dailySummary.totalPetrolLitres.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</div>
                 </div>
                 <div className="p-6 text-center">
                   <div className="text-sm font-medium text-slate-500 mb-1 flex items-center justify-center gap-2">
                     <Droplet className="h-4 w-4 text-slate-700" /> Diesel Sold
                   </div>
-                  <div className="text-2xl font-bold font-mono text-slate-900">{dailySummary.totalDieselLitres.toFixed(2)} L</div>
+                  <div className="text-2xl font-bold font-mono text-slate-900">{dailySummary.totalDieselLitres.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</div>
                 </div>
                 <div className="p-6 text-center">
                   <div className="text-sm font-medium text-slate-500 mb-1 flex items-center justify-center gap-2">
                     <Coins className="h-4 w-4 text-primary" /> Total Revenue
                   </div>
-                  <div className="text-2xl font-bold font-mono text-primary">₹{dailySummary.totalRevenue.toFixed(2)}</div>
+                  <div className="text-2xl font-bold font-mono text-primary">₹{dailySummary.totalRevenue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                 </div>
               </div>
 
@@ -135,10 +135,10 @@ export default function History() {
                             {nozzle.closingReading !== null ? nozzle.closingReading.toFixed(2) : <span className="text-slate-300">-</span>}
                           </td>
                           <td className="px-4 py-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50">
-                            {nozzle.consumption !== null ? nozzle.consumption.toFixed(2) : <span className="text-slate-300">-</span>}
+                            {nozzle.consumption !== null ? nozzle.consumption.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : <span className="text-slate-300">-</span>}
                           </td>
                           <td className="px-4 py-3 text-right font-mono font-medium text-primary">
-                            {nozzle.revenue !== null ? `₹${nozzle.revenue.toFixed(2)}` : <span className="text-slate-300">-</span>}
+                            {nozzle.revenue !== null ? `₹${nozzle.revenue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-slate-300">-</span>}
                           </td>
                         </tr>
                       ))}
