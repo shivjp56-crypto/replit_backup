@@ -28,7 +28,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="h-16 flex items-center px-6 border-b border-sidebar-border bg-sidebar font-bold text-lg tracking-tight">
           <div className="flex items-center gap-2">
             <Fuel className="text-secondary w-6 h-6" />
-            <span>OCTANE<span className="text-secondary">TRACK</span></span>
+            <span className="text-sm leading-tight">Sai Pooja Adhoc<br /><span className="text-secondary">Petrol Pump</span></span>
           </div>
         </div>
         <nav className="flex-1 py-4 px-3 space-y-1">
@@ -60,7 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="md:hidden h-16 bg-sidebar text-sidebar-foreground flex items-center px-4 border-b border-sidebar-border">
           <div className="flex items-center gap-2 font-bold tracking-tight">
             <Fuel className="text-secondary w-5 h-5" />
-            <span>OCTANE<span className="text-secondary">TRACK</span></span>
+            <span>Sai Pooja Adhoc <span className="text-secondary">Petrol Pump</span></span>
           </div>
         </div>
         <div className="flex-1 p-4 md:p-8 overflow-auto">
