@@ -3,13 +3,22 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Petrol Station Daily Sales & Consumption Tracker
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: readings
+    description: Nozzle meter readings
+  - name: prices
+    description: Fuel price configuration
+  - name: tanks
+    description: Tank stock levels
+  - name: dashboard
+    description: Dashboard aggregates
+
 paths:
   /healthz:
     get:
@@ -24,6 +33,250 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /readings:
+    get:
+      operationId: listReadings
+      tags: [readings]
+      summary: List readings
+      description: List all nozzle readings, optionally filtered by date
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Filter by date (YYYY-MM-DD)
+        - name: nozzleId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of readings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reading"
+    post:
+      operationId: createReading
+      tags: [readings]
+      summary: Create a reading
+      description: Record a morning or night nozzle meter reading
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reading"
+        "400":
+          description: Invalid input
+
+  /readings/{id}:
+    get:
+      operationId: getReading
+      tags: [readings]
+      summary: Get a reading by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reading
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reading"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateReading
+      tags: [readings]
+      summary: Update a reading
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingUpdate"
+      responses:
+        "200":
+          description: Updated reading
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reading"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteReading
+      tags: [readings]
+      summary: Delete a reading
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /daily-summary:
+    get:
+      operationId: getDailySummary
+      tags: [dashboard]
+      summary: Get daily consumption and sales summary
+      description: Returns per-nozzle and totals for a given date. Consumption = night reading - previous night reading.
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Date in YYYY-MM-DD format
+      responses:
+        "200":
+          description: Daily summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailySummary"
+
+  /weekly-summary:
+    get:
+      operationId: getWeeklySummary
+      tags: [dashboard]
+      summary: Get weekly consumption totals
+      description: Returns daily consumption totals for the past 7 days
+      responses:
+        "200":
+          description: Weekly summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayTotal"
+
+  /prices:
+    get:
+      operationId: listPrices
+      tags: [prices]
+      summary: List current fuel prices per litre
+      responses:
+        "200":
+          description: Prices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuelPrice"
+    post:
+      operationId: upsertPrice
+      tags: [prices]
+      summary: Set or update fuel price per litre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FuelPriceInput"
+      responses:
+        "200":
+          description: Updated price
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuelPrice"
+
+  /tanks:
+    get:
+      operationId: listTanks
+      tags: [tanks]
+      summary: List tank stock records
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tank records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TankStock"
+    post:
+      operationId: createTankStock
+      tags: [tanks]
+      summary: Record tank stock level
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TankStockInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TankStock"
+
+  /tanks/{id}:
+    patch:
+      operationId: updateTankStock
+      tags: [tanks]
+      summary: Update tank stock record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TankStockUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TankStock"
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +287,199 @@ components:
       required:
         - status
 
+    Reading:
+      type: object
+      required: [id, date, readingType, nozzleId, nozzleLabel, pumpId, fuelType, meterValue, createdAt]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          description: Date of reading (YYYY-MM-DD)
+        readingType:
+          type: string
+          enum: [morning, night]
+          description: morning = opening reading, night = closing reading
+        nozzleId:
+          type: integer
+          description: Nozzle number (1-4 per pump)
+        nozzleLabel:
+          type: string
+          description: Human-readable label e.g. "Pump 1 - Nozzle 2 (Petrol)"
+        pumpId:
+          type: integer
+          description: Pump number (1-2)
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        meterValue:
+          type: number
+          description: Meter reading in litres
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ReadingInput:
+      type: object
+      required: [date, readingType, nozzleId, pumpId, fuelType, meterValue]
+      properties:
+        date:
+          type: string
+        readingType:
+          type: string
+          enum: [morning, night]
+        nozzleId:
+          type: integer
+          minimum: 1
+          maximum: 4
+        pumpId:
+          type: integer
+          minimum: 1
+          maximum: 2
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        meterValue:
+          type: number
+          minimum: 0
+        notes:
+          type: string
+
+    ReadingUpdate:
+      type: object
+      properties:
+        meterValue:
+          type: number
+          minimum: 0
+        notes:
+          type: string
+
+    DailySummary:
+      type: object
+      required: [date, nozzles, totalPetrolLitres, totalDieselLitres, totalRevenue]
+      properties:
+        date:
+          type: string
+        nozzles:
+          type: array
+          items:
+            $ref: "#/components/schemas/NozzleSummary"
+        totalPetrolLitres:
+          type: number
+        totalDieselLitres:
+          type: number
+        totalRevenue:
+          type: number
+
+    NozzleSummary:
+      type: object
+      required: [nozzleId, pumpId, nozzleLabel, fuelType, openingReading, closingReading, consumption, pricePerLitre, revenue]
+      properties:
+        nozzleId:
+          type: integer
+        pumpId:
+          type: integer
+        nozzleLabel:
+          type: string
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        openingReading:
+          type: ["number", "null"]
+        closingReading:
+          type: ["number", "null"]
+        consumption:
+          type: ["number", "null"]
+        pricePerLitre:
+          type: ["number", "null"]
+        revenue:
+          type: ["number", "null"]
+
+    DayTotal:
+      type: object
+      required: [date, petrolLitres, dieselLitres, totalRevenue]
+      properties:
+        date:
+          type: string
+        petrolLitres:
+          type: number
+        dieselLitres:
+          type: number
+        totalRevenue:
+          type: number
+
+    FuelPrice:
+      type: object
+      required: [id, fuelType, pricePerLitre, effectiveFrom]
+      properties:
+        id:
+          type: integer
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        pricePerLitre:
+          type: number
+        effectiveFrom:
+          type: string
+
+    FuelPriceInput:
+      type: object
+      required: [fuelType, pricePerLitre, effectiveFrom]
+      properties:
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        pricePerLitre:
+          type: number
+          minimum: 0
+        effectiveFrom:
+          type: string
+
+    TankStock:
+      type: object
+      required: [id, date, fuelType, stockLitres, createdAt]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        stockLitres:
+          type: number
+        deliveryLitres:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    TankStockInput:
+      type: object
+      required: [date, fuelType, stockLitres]
+      properties:
+        date:
+          type: string
+        fuelType:
+          type: string
+          enum: [petrol, diesel]
+        stockLitres:
+          type: number
+          minimum: 0
+        deliveryLitres:
+          type: number
+        notes:
+          type: string
+
+    TankStockUpdate:
+      type: object
+      properties:
+        stockLitres:
+          type: number
+          minimum: 0
+        deliveryLitres:
+          type: number
+        notes:
+          type: string
