@@ -6,7 +6,6 @@ import { subDays, format } from "date-fns";
 
 const router: IRouter = Router();
 
-// Get the latest price per litre for a fuel type on or before a given date
 async function getPriceForDate(fuelType: string, date: string): Promise<number | null> {
   const [price] = await db
     .select()
@@ -46,18 +45,19 @@ router.get("/daily-summary", async (req, res): Promise<void> => {
   }
 
   const { date } = parsed.data;
+  const previousDate = format(subDays(new Date(date + "T00:00:00"), 1), "yyyy-MM-dd");
 
-  // Get all night readings for this date (closing) and the previous night (opening)
-  const nightReadingsToday = await db
+  // Closing = tonight's night reading
+  const closingReadings = await db
     .select()
     .from(readingsTable)
     .where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "night")));
 
-  // Opening = morning reading for this date OR previous night reading
-  const morningReadingsToday = await db
+  // Opening = yesterday's night reading (carried over)
+  const openingReadings = await db
     .select()
     .from(readingsTable)
-    .where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "morning")));
+    .where(and(eq(readingsTable.date, previousDate), eq(readingsTable.readingType, "night")));
 
   const petrolPrice = await getPriceForDate("petrol", date);
   const dieselPrice = await getPriceForDate("diesel", date);
@@ -69,18 +69,15 @@ router.get("/daily-summary", async (req, res): Promise<void> => {
   const nozzleSummaries = NOZZLES.map((nozzle) => {
     const nozzleLabel = getNozzleLabel(nozzle.pumpId, nozzle.nozzleId, nozzle.fuelType);
 
-    // Find the closing (night) reading for this nozzle today
-    const closingReading = nightReadingsToday.find(
+    const closingRow = closingReadings.find(
+      r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
+    );
+    const openingRow = openingReadings.find(
       r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
     );
 
-    // Find opening: morning reading for today
-    const openingReading = morningReadingsToday.find(
-      r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
-    );
-
-    const opening = openingReading ? Number(openingReading.meterValue) : null;
-    const closing = closingReading ? Number(closingReading.meterValue) : null;
+    const opening = openingRow ? Number(openingRow.meterValue) : null;
+    const closing = closingRow ? Number(closingRow.meterValue) : null;
 
     let consumption: number | null = null;
     let pricePerLitre: number | null = null;
@@ -128,15 +125,17 @@ router.get("/weekly-summary", async (_req, res): Promise<void> => {
 
   const results = await Promise.all(
     days.map(async (date) => {
-      const nightReadings = await db
+      const previousDate = format(subDays(new Date(date + "T00:00:00"), 1), "yyyy-MM-dd");
+
+      const closingReadings = await db
         .select()
         .from(readingsTable)
         .where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "night")));
 
-      const morningReadings = await db
+      const openingReadings = await db
         .select()
         .from(readingsTable)
-        .where(and(eq(readingsTable.date, date), eq(readingsTable.readingType, "morning")));
+        .where(and(eq(readingsTable.date, previousDate), eq(readingsTable.readingType, "night")));
 
       const petrolPrice = await getPriceForDate("petrol", date);
       const dieselPrice = await getPriceForDate("diesel", date);
@@ -146,10 +145,10 @@ router.get("/weekly-summary", async (_req, res): Promise<void> => {
       let totalRevenue = 0;
 
       for (const nozzle of NOZZLES) {
-        const closing = nightReadings.find(
+        const closing = closingReadings.find(
           r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
         );
-        const opening = morningReadings.find(
+        const opening = openingReadings.find(
           r => Number(r.pumpId) === nozzle.pumpId && Number(r.nozzleId) === nozzle.nozzleId
         );
 
