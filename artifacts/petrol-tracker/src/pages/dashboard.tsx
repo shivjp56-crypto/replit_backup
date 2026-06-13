@@ -213,7 +213,7 @@ export default function Dashboard() {
               <Skeleton className="h-8 w-[100px]" />
             ) : (
               <div className="text-2xl font-bold font-mono" data-testid="text-total-petrol">
-                {dailySummary?.totalPetrolLitres?.toFixed(2) || "0.00"} L
+                {dailySummary?.totalPetrolLitres?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"} L
               </div>
             )}
           </CardContent>
@@ -229,7 +229,7 @@ export default function Dashboard() {
               <Skeleton className="h-8 w-[100px]" />
             ) : (
               <div className="text-2xl font-bold font-mono" data-testid="text-total-diesel">
-                {dailySummary?.totalDieselLitres?.toFixed(2) || "0.00"} L
+                {dailySummary?.totalDieselLitres?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"} L
               </div>
             )}
           </CardContent>
