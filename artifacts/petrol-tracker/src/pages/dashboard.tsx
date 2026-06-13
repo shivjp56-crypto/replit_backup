@@ -180,14 +180,12 @@ export default function Dashboard() {
           </Popover>
         </div>
       </div>
-
       {/* Price change alerts */}
       <PriceAlertBanner
         alerts={alerts}
         onAccept={(id) => acceptMutation.mutate(id)}
         onDismiss={(id) => dismissMutation.mutate(id)}
       />
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="border-t-4 border-t-primary shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -198,8 +196,8 @@ export default function Dashboard() {
             {isDailyLoading ? (
               <Skeleton className="h-8 w-[120px]" />
             ) : (
-              <div className="text-2xl font-bold font-mono" data-testid="text-total-revenue">
-                ₹{dailySummary?.totalRevenue?.toFixed(2) || "0.00"}
+              <div className="text-2xl font-bold font-mono text-left" data-testid="text-total-revenue">
+                ₹{dailySummary?.totalRevenue?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}
               </div>
             )}
           </CardContent>
@@ -237,7 +235,6 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 shadow-sm">
           <CardHeader>
